@@ -3,6 +3,8 @@
 Agent Skill for AWS CodeCommit HTTPS remotes: diagnose the real cause of an auth
 failure, and make CodeCommit work in GUI git clients that cannot log into it.
 
+Landing page (KO/EN): https://cskwork.github.io/codecommit-remote-sync/
+
 ## Why
 
 Every git client reports CodeCommit auth failures with the same generic text, so
