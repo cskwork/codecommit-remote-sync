@@ -5,22 +5,24 @@ description: Diagnose and fix AWS CodeCommit HTTPS remote authentication so push
 
 # CodeCommit Remote Sync
 
-Fix CodeCommit HTTPS auth without guessing. Diagnose first — the same generic
-client error covers six different root causes.
+Fix CodeCommit HTTPS auth without guessing. Every root cause surfaces as the same
+generic client error, so the verdict comes from `diagnose.sh`, not from the message.
 
 ## Quick start
 
 ```sh
-scripts/diagnose.sh                 # read-only; prints a verdict
-scripts/set-remote-credentials.sh   # prompts, percent-encodes, sets URL, verifies
+scripts/diagnose.sh [repo-path] [remote-name]                # read-only; prints a verdict
+scripts/set-remote-credentials.sh [repo-path] [remote-name]  # prompts, percent-encodes, sets URL, verifies
 ```
+
+Both default to `.` and `origin`.
 
 `diagnose.sh` never prints secrets. `set-remote-credentials.sh` reads the
 password with `read -s`, so it stays out of the screen and shell history.
 
 ## Diagnose before changing anything
 
-Run `scripts/diagnose.sh [repo-path] [remote-name]`. Map its verdict:
+Run `scripts/diagnose.sh` and map its verdict:
 
 | Verdict | Root cause | Action |
 |---|---|---|
@@ -28,7 +30,9 @@ Run `scripts/diagnose.sh [repo-path] [remote-name]`. Map its verdict:
 | `GUI_HELPER_MISSING` | Bundled git lacks the configured helper | Embed credentials in the remote URL |
 | `URL_ENCODING_SUSPECT` | Raw `/ + =` in the URL password | Re-run the set script (it encodes) |
 | `AUTH_REJECTED` | Credentials present but refused | Rotate in IAM, or check the CodeCommit IAM policy |
+| `REPO_NOT_FOUND` | Auth accepted, repository or region wrong | Fix the repository name or the region in the URL |
 | `NOT_CODECOMMIT` | Remote is not a CodeCommit HTTPS URL | Wrong remote; this skill does not apply |
+| `UNKNOWN` | Unrecognized failure | Read `REFERENCE.md`; the `ls-remote` output is the primary evidence |
 | `OK` | Auth succeeds | A failing push is a hook or branch policy, not auth |
 
 ## Pick an auth path first
@@ -45,12 +49,16 @@ This choice is a hard constraint, not a preference:
   clients need the key in `ssh-agent`.
 
 If the user is on SSO and wants a GUI client, say so plainly rather than
-attempting workarounds. See [REFERENCE.md](REFERENCE.md).
+attempting workarounds.
 
 ## Wiring a GUI client (GitHub Desktop et al.)
 
-1. Confirm the client cannot authenticate CodeCommit itself. It will not — it
-   only knows its own hosting service.
+A GUI client authenticates only its own hosting service, so it will never log into
+CodeCommit. Embed the credentials instead:
+
+1. Confirm the machine is single-user and controlled by this developer. On a shared
+   machine, a CI runner, or a build agent, use `git-remote-codecommit` with the
+   user's AWS or SSO credentials — terminal-only, and no plaintext password.
 2. Run `scripts/set-remote-credentials.sh` to embed encoded credentials in the
    remote URL. This bypasses the credential-helper chain entirely, which is the
    part that breaks in bundled gits.
@@ -68,12 +76,14 @@ Run `--clear` before sharing a screen, archiving the repo, or handing the
 machine over. Rotating means deleting the credential in IAM and re-running the
 set script — the old URL keeps failing until you do.
 
-## Do not
+## Finish
 
-- Do not report a fixed auth problem until `diagnose.sh` prints `OK`.
-- Do not blame auth for a rejected push once auth is `OK`; check hooks and
-  branch policies.
-- Do not paste the password into a chat, a command line, or a committed file.
+Re-run `scripts/diagnose.sh` after every change. The problem is fixed when it
+prints `OK`, and reporting it fixed before that is guesswork again. The password
+belongs only in the script's hidden prompt — never in a chat message, a command
+line, or a committed file.
 
-Deeper failure modes, the GUI client matrix, and IAM policy notes are in
-[REFERENCE.md](REFERENCE.md).
+Read [REFERENCE.md](REFERENCE.md) before picking an auth path for an SSO account,
+before embedding credentials, and on an `UNKNOWN` or `AUTH_REJECTED` verdict: it
+holds the decisive `ls-remote` probe, the GUI client matrix, IAM policy and
+rotation specifics, and the shared-machine rule.
