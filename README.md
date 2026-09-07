@@ -47,7 +47,7 @@ the terminal scrollback and shell history.
 
 | Verdict | Meaning |
 |---|---|
-| `OK` | Auth succeeds; a failing push is a hook or branch policy |
+| `OK` | Read authentication succeeds; check push permissions, hooks, and branch policy separately |
 | `NO_CREDENTIAL` | Nothing stored for the host |
 | `GUI_HELPER_MISSING` | Terminal works, GUI client cannot reach the helper |
 | `URL_ENCODING_SUSPECT` | Raw `/` in the embedded password |

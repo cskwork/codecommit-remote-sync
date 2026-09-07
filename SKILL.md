@@ -1,6 +1,6 @@
 ---
 name: codecommit-remote-sync
-description: Diagnose and fix AWS CodeCommit HTTPS remote authentication so push/pull works from the terminal and from GUI clients that cannot log into CodeCommit (GitHub Desktop, Fork, Tower, SourceTree). Covers "could not read Username", GitHub Desktop's "You are not logged in to your account" on a non-GitHub remote, missing git-credential-osxkeychain in a bundled git, percent-encoding traps in CodeCommit passwords, IAM HTTPS Git credentials vs git-remote-codecommit vs SSH, and credential rotation. Use when a CodeCommit remote fails to authenticate, when wiring a CodeCommit repo into a GUI git client, or on requests like "codecommit push 안 됨", "GitHub Desktop에 codecommit 연결", "codecommit 자격증명 설정".
+description: Diagnose AWS CodeCommit HTTPS authentication failures in terminal and GUI Git clients, then configure or rotate the appropriate credential path.
 ---
 
 # CodeCommit Remote Sync
@@ -33,7 +33,7 @@ Run `scripts/diagnose.sh` and map its verdict:
 | `REPO_NOT_FOUND` | Auth accepted, repository or region wrong | Fix the repository name or the region in the URL |
 | `NOT_CODECOMMIT` | Remote is not a CodeCommit HTTPS URL | Wrong remote; this skill does not apply |
 | `UNKNOWN` | Unrecognized failure | Read `REFERENCE.md`; the `ls-remote` output is the primary evidence |
-| `OK` | Auth succeeds | A failing push is a hook or branch policy, not auth |
+| `OK` | The read probe authenticates | Investigate push permission, branch policy, hooks, and the actual failing command separately |
 
 ## Pick an auth path first
 
@@ -78,8 +78,7 @@ set script — the old URL keeps failing until you do.
 
 ## Finish
 
-Re-run `scripts/diagnose.sh` after every change. The problem is fixed when it
-prints `OK`, and reporting it fixed before that is guesswork again. The password
+Re-run `scripts/diagnose.sh` after credential or remote changes. An `OK` verdict proves the read-auth probe; a push/pull claim also needs evidence from that requested operation. Do not push merely to test a diagnosis-only request. The password
 belongs only in the script's hidden prompt — never in a chat message, a command
 line, or a committed file.
 
